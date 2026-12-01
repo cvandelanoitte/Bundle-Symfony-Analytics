@@ -1,0 +1,18 @@
+includes:
+    - tools/vendor/phpstan/phpstan-doctrine/extension.neon
+    - tools/vendor/phpstan/phpstan-phpunit/extension.neon
+    - tools/vendor/phpstan/phpstan-phpunit/rules.neon
+    - tools/vendor/phpstan/phpstan-symfony/extension.neon
+
+parameters:
+    level: max
+    paths:
+        - src
+        - tests
+    tmpDir: .phpstan.cache
+    ignoreErrors:
+        # The two entities map the tables for the schema alone: DBAL writes
+        # and reads their rows (AnalyticsRecorder, AnalyticsRepository).
+        -
+            identifier: property.onlyRead
+            path: src/Entity/*
