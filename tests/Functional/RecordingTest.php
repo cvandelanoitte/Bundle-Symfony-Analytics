@@ -111,6 +111,17 @@ final class RecordingTest extends WebTestCase
         self::assertSame([$bob->getId(), $bob->getId()], array_column(self::rows('analytics_visit'), 'user_id'));
     }
 
+    public function testNeverOpensTheSessionOnceTheResponseIsSent(): void
+    {
+        $bob = self::user('bob');
+
+        $this->browser->request('GET', '/?sign-in=bob', server: self::BROWSER);
+        $this->browser->request('GET', '/public', server: self::BROWSER);
+
+        self::assertFalse($this->browser->getRequest()->getSession()->isStarted(), 'Reading the user then would open the session, and keep its lock');
+        self::assertSame([$bob->getId(), null], array_column(self::rows('analytics_visit'), 'user_id'), 'A page that never read its user is anonymous');
+    }
+
     public function testRecordsTheSignInsAndSignOuts(): void
     {
         $bob = self::user('bob');
@@ -121,6 +132,7 @@ final class RecordingTest extends WebTestCase
         $this->browser->request('GET', '/logout', server: self::BROWSER);
         $this->browser->request('GET', '/logout', server: self::BROWSER);
 
+        self::assertSame([$bob->getId(), $bob->getId(), $bob->getId(), null, null], array_column(self::rows('analytics_visit'), 'user_id'), 'The API\'s too, by its token; no one once signed out');
         $events = self::rows('analytics_auth_event');
         self::assertSame([['login', 'web', $bob->getId()], ['logout', 'web', $bob->getId()]], array_map(static fn (array $event): array => [$event['type'], $event['channel'], $event['user_id']], $events), 'Not the silent re-check, nor the API token, nor a /logout without a session');
         self::assertSame($events[0]['visitor_hash'], self::rows('analytics_visit')[0]['visitor_hash']);

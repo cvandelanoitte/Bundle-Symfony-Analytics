@@ -131,6 +131,7 @@ final class IsslAnalyticsBundle extends AbstractBundle
             ->args([
                 service('issl_analytics.recorder'),
                 service('security.helper'),
+                service('security.untracked_token_storage'),
                 $config['dashboard_route'],
                 $config['ignored_paths'],
             ])

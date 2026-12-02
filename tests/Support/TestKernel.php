@@ -16,6 +16,8 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Kernel;
 use Symfony\Component\Routing\Loader\Configurator\RoutingConfigurator;
+use Symfony\Component\Security\Core\User\UserInterface;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
 /**
  * A minimal app on PostgreSQL (DATABASE_URL): a session firewall and a
@@ -50,9 +52,20 @@ final class TestKernel extends Kernel
         return sys_get_temp_dir().'/issl-analytics-bundle-tests/'.$this->environment.'/log';
     }
 
-    public function page(): Response
+    /**
+     * A page that reads its user, as a layout naming who is signed in does.
+     */
+    public function page(#[CurrentUser] ?UserInterface $user): Response
     {
-        return new Response('<!doctype html><title>Page</title>', Response::HTTP_OK, ['Content-Type' => 'text/html; charset=UTF-8']);
+        return new Response('<!doctype html><title>'.($user?->getUserIdentifier() ?? 'Page').'</title>', Response::HTTP_OK, ['Content-Type' => 'text/html; charset=UTF-8']);
+    }
+
+    /**
+     * A page that never reads its user: the lazy firewall leaves the session closed.
+     */
+    public function publicPage(): Response
+    {
+        return new Response('<!doctype html><title>Public</title>', Response::HTTP_OK, ['Content-Type' => 'text/html; charset=UTF-8']);
     }
 
     public function analytics(): JsonResponse
@@ -110,6 +123,7 @@ final class TestKernel extends Kernel
     protected function configureRoutes(RoutingConfigurator $routes): void
     {
         $routes->add('page', '/')->controller([self::class, 'page']);
+        $routes->add('public', '/public')->controller([self::class, 'publicPage']);
         $routes->add('admin_analytics', '/admin/analytics')->controller([self::class, 'analytics']);
         $routes->add('api_ping', '/api/ping')->controller([self::class, 'apiPing']);
         $routes->add('logout', '/logout')->methods(['GET']);

@@ -133,8 +133,13 @@ Each one has its test.
   back, nor followed from one day to the next.
 - **The admin reading the page is not counted**: its successful views
   (`dashboard_route`). A refused try is traffic, and is.
-- **A user who cannot be read leaves an anonymous visit**: a lazy firewall reading
-  the session once the response is sent may fail.
+- **No session is opened after the response.** The visitor is read in
+  `kernel.response`, before the session is saved and closed, and only from a
+  request that opened it, or from a stateless firewall; a request that never
+  opened it is anonymous. Loading a lazy firewall's token later would open the
+  session again, and nothing would close it: under RoadRunner its lock (PHP's
+  session files lock) would stay with the worker, and hold up the visitor's next
+  request until that worker serves another.
 - **What a request carries is cleaned**: PostgreSQL refuses invalid UTF-8 and NUL
   bytes; the lengths are cut to the columns'.
 
